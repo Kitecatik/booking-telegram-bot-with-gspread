@@ -1,6 +1,6 @@
 from aiogram.types import Message, KeyboardButton, ReplyKeyboardMarkup, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from sheets import get_all_records
+from sheets import get_all_admin_records
 from aiogram.filters.callback_data import CallbackData
 import math
 
@@ -23,7 +23,7 @@ def parsing() -> list[tuple[str, str]]:
     schedule = []
 
     # Проходим по каждому словарю в списке
-    for record in get_all_records():
+    for record in get_all_admin_records():
         # Проходим по каждой паре день-время в словаре
         for day, time in record.items():
             # Если время не указано (пустая строка или None), пропускаем

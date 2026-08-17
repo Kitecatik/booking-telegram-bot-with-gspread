@@ -17,7 +17,7 @@ router = Router()
 class BookingState(StatesGroup):
     NAME = State()
     PHONE = State()
-
+    DATE_OF_WEEK = State()
 
 
 @router.message(Command("start"))
@@ -32,7 +32,7 @@ async def view_all_records(message: Message):
         records = get_all_records()
         if records:
             for record in records:
-                await message.answer(f'Запись: {record}')
+                await message.answer(f'Запись: Имя:{record["Имя"]}, Телефон: {record["Номер Телефона"]}, Пользователь: {record["Username"]},Телеграм ID: {record["Telegram ID"]}, Дата: {record["День недели"]}, Время: {record["Время"]}')
         else:
             await message.answer("Нет записей.") 
 @router.message(F.text == "Забронировать")
@@ -42,6 +42,9 @@ async def book(message: Message, state: FSMContext):
 
 @router.message(BookingState.NAME)
 async def process_name(message: Message, state: FSMContext):
+    if not message.text.strip():
+        await message.answer("Пожалуйста, введите корректное имя.")
+        return
     await state.update_data(name=message.text)
     await state.set_state(BookingState.PHONE)
     await message.answer("Пожалуйста, введите ваш номер телефона:")
@@ -49,6 +52,9 @@ async def process_name(message: Message, state: FSMContext):
 
 @router.message(BookingState.PHONE)
 async def process_phone(message: Message, state: FSMContext):
+    if not message.text.isdigit() or len(message.text) < 10:
+        await message.answer("Пожалуйста, введите корректный номер телефона (только цифры, минимум 10 цифр и без +).")
+        return
     await state.update_data(phone=message.text)
     await state.set_state(BookingState.DATE_OF_WEEK)
     await message.answer(
@@ -94,6 +100,7 @@ async def confirm_booking(callback: CallbackQuery, state: FSMContext):
     append_row([data.get('name'), data.get('phone'), callback.from_user.id, username, data.get('time'), data.get('day')])
 
     await callback.message.answer("Ваша запись успешно подтверждена!")
+    await callback.message.answer(f'Обнаружена новая запись!\nИмя: {data.get("name")}\nТелефон: {data.get("phone")}\nПользователь: {username}\nДата: {data.get("day")}\nВремя: {data.get("time")}', message_thread_id=int(os.getenv("ADMIN_ID")))
     await state.clear()  # Очищаем состояние после завершения процесса бронирования
 
 
